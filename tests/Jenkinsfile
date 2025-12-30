@@ -1,0 +1,74 @@
+pipeline {
+    agent any
+
+    environment {
+        APP_DIR = "C:\\flask_app"  // deployment simulation path
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps {
+                echo 'Cloning GitHub repository...'
+                git branch: 'main', url: 'https://github.com/aneeqa923/Basic-Flask-App.git'
+                dir('FlaskApp') {
+                    echo 'Inside FlaskApp directory'
+                }
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                echo 'Installing Python dependencies...'
+                dir('FlaskApp') {
+                    // upgrade pip and install dependencies
+                    bat 'python -m pip install --upgrade pip'
+                    bat 'python -m pip install -r requirements.txt'
+                }
+            }
+        }
+
+        stage('Run Unit Tests') {
+            steps {
+                echo 'Running unit tests with pytest...'
+                dir('FlaskApp') {
+                    // use python -m pytest to avoid PATH issues
+                    bat 'python -m pytest tests'
+                }
+            }
+        }
+
+        stage('Build Application') {
+            steps {
+                echo 'Building the Flask application...'
+                dir('FlaskApp') {
+                    // skip build if setup.py not present
+                    bat 'if exist setup.py (python setup.py sdist) else (echo "No setup.py, skipping build")'
+                }
+            }
+        }
+
+        stage('Deploy Application') {
+            steps {
+                echo 'Simulating deployment...'
+                dir('FlaskApp') {
+                    // create deployment directory if not exists and copy files
+                    bat "if not exist ${APP_DIR} mkdir ${APP_DIR}"
+                    bat "xcopy * ${APP_DIR} /E /I /Y"
+                    echo "Deployment simulation complete. Files copied to ${APP_DIR}"
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline executed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed. Check errors above!'
+        }
+        always {
+            echo 'Pipeline run completed.'
+        }
+    }
+}
